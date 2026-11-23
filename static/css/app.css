@@ -165,9 +165,9 @@ p {
 .stage {
   grid-area: stage;
   align-self: start;
-  width: 100%;
-  max-width: 780px;
-  margin: 0;
+  /* As wide as the column allows, but never so tall that Play drops below the fold. */
+  width: min(100%, max(360px, calc(100vh - 350px)));
+  margin: 0 auto;
 }
 
 .board-frame {
@@ -212,29 +212,16 @@ p {
   text-align: center;
 }
 
-.check {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: auto;
-  cursor: pointer;
-}
-
-.check input {
+.tick {
   width: 18px;
   height: 18px;
+  margin: 0;
   accent-color: var(--ink);
 }
 
-.caption {
-  min-height: 3.2em;
-  margin-top: 14px;
-  font-size: 1rem;
-}
-
 .narration {
-  min-height: 4.7em;
-  margin: 0 0 4px;
+  min-height: 3.6em;
+  margin: 14px 0 6px;
   padding: 2px 0 2px 14px;
   border-left: 4px solid var(--highlight);
 }
@@ -568,7 +555,7 @@ p {
   }
 
   .stage {
-    max-width: none;
+    width: 100%;
     margin-bottom: 32px;
   }
 

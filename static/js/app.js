@@ -26,15 +26,13 @@ const TURN_TEXT = { L: "turns left", R: "turns right", N: "goes straight", U: "t
 const TURN_PAST = { L: "turned left", R: "turned right", N: "went straight", U: "turned around" };
 const COMPASS = ["north", "east", "south", "west"];
 
-const NARRATION_IDLE =
-  "Press Step to watch one move at a time: what the ant stands on, how it turns and what it leaves behind.";
 const NARRATION_FAST =
   "Running fast. Slow the speed down, or pause and press Step, to see single moves.";
+const NARRATION_PAUSED = "Paused. Press Step to watch one move at a time.";
 
 const byId = (id) => document.getElementById(id);
 const els = {
   board: byId("board"),
-  caption: byId("caption"),
   narration: byId("narration"),
   play: byId("play"),
   step: byId("step"),
@@ -68,7 +66,7 @@ const state = {
   config: { ...DEFAULTS },
   running: false,
   follow: false,
-  narration: NARRATION_IDLE,
+  narration: "",
   stepsPerSecond: 1,
   budget: 0,
   lastFrame: 0,
@@ -169,7 +167,7 @@ function applyConfig(config) {
   state.simulation = simulation;
   state.config = config;
   state.budget = 0;
-  state.narration = NARRATION_IDLE;
+  state.narration = idleNarration(config.ants);
 
   renderer.resize(size, size);
   renderer.setPalette(config.palette, simulation.nColors);
@@ -235,22 +233,15 @@ function buildColourTable(rule) {
   }
 }
 
-function describe(stats) {
-  if (stats.steps === 0) {
-    const who = stats.ants === 1 ? "One ant stands" : `${stats.ants} ants stand`;
-    return `${who} on an empty grid. Press Play or hit the space bar.`;
-  }
-  const painted = `${format(stats.painted)} ${stats.painted === 1 ? "cell" : "cells"} painted`;
-  const box = stats.boundingBox;
-  const area = box ? `, in an area ${box.width} cells wide and ${box.height} tall` : "";
-  return `Step ${format(stats.steps)}. ${painted}${area}.`;
+function idleNarration(ants) {
+  const who = ants === 1 ? "One ant stands" : `${ants} ants stand`;
+  return `${who} on an empty grid. Press Play, or press Step to watch one move at a time.`;
 }
 
 /** Redraws the board and updates the numbers and the sentences around it. */
 function updateReadout() {
   redraw();
   const stats = state.simulation.stats();
-  els.caption.textContent = describe(stats);
   els.narration.textContent = state.narration;
   els.statSteps.textContent = format(stats.steps);
   els.statPainted.textContent = format(stats.painted);
@@ -396,6 +387,10 @@ function play() {
 function pause() {
   state.running = false;
   updatePlayButton();
+  if (state.narration === NARRATION_FAST) {
+    state.narration = NARRATION_PAUSED;
+    els.narration.textContent = state.narration;
+  }
 }
 
 function toggle() {
