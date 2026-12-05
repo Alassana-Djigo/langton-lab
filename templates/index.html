@@ -32,6 +32,10 @@
         <figure class="stage">
           <div class="board-frame">
             <canvas id="board" role="img" aria-label="The grid, with the cells the ant has painted. Scroll to zoom, drag to move."></canvas>
+            <div id="highway" class="badge" role="status" hidden>
+              <strong id="highway-title"></strong>
+              <span id="highway-detail"></span>
+            </div>
           </div>
 
           <div class="view" role="group" aria-label="View">
@@ -102,6 +106,7 @@
               <div><dt>Steps</dt><dd id="stat-steps">0</dd></div>
               <div><dt>Painted cells</dt><dd id="stat-painted">0</dd></div>
               <div><dt>Pattern size</dt><dd id="stat-box">none yet</dd></div>
+              <div><dt>Highway</dt><dd id="stat-highway">not yet</dd></div>
             </dl>
           </section>
         </div>

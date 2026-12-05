@@ -32,6 +32,8 @@ for (const spec of fixture.cases) {
     const stats = simulation.stats();
     const box = stats.boundingBox;
 
+    // The highway, when a case has one, is checked in highway.test.mjs.
+    const { highway, ...expected } = fixture.results[spec.name];
     assert.deepEqual(
       {
         ants: simulation.ants.map((ant) => [ant.x, ant.y, ant.heading]),
@@ -39,7 +41,7 @@ for (const spec of fixture.cases) {
         bounding_box: box && [box.minX, box.minY, box.maxX, box.maxY],
         checksum: checksum(simulation.cells),
       },
-      fixture.results[spec.name],
+      expected,
     );
   });
 }
@@ -61,4 +63,18 @@ test("invalid grids and ants are rejected like in Python", () => {
     RangeError,
   );
   assert.throws(() => new Simulation({ width: 5, height: 5, rule: "RL" }).run(-1), RangeError);
+});
+
+test("the move log must be long enough and the watched ant must exist", () => {
+  const simulation = new Simulation({ width: 5, height: 5, rule: "RL" });
+  assert.throws(() => simulation.run(10, new Uint8Array(5)), RangeError);
+  assert.throws(() => simulation.run(1, new Uint8Array(1), 3), RangeError);
+});
+
+test("the move log records the direction of every move", () => {
+  const simulation = new Simulation({ width: 11, height: 11, rule: "RL" });
+  const log = new Uint8Array(5);
+  simulation.run(5, log);
+  // East, south, west, north (the first square), then left on a black cell: west.
+  assert.deepEqual([...log], [1, 2, 3, 0, 3]);
 });

@@ -15,6 +15,7 @@ def test_home_page_renders_the_simulator(client):
     assert 'id="zoom-in"' in html
     assert 'id="follow"' in html
     assert 'id="narration"' in html
+    assert 'id="highway"' in html
     assert "csrftoken" in response.cookies
 
 
@@ -25,6 +26,7 @@ def test_home_page_renders_the_simulator(client):
         "js/app.js",
         "js/ant.js",
         "js/engine.js",
+        "js/highway.js",
         "js/palettes.js",
         "js/renderer.js",
         "img/ant.svg",

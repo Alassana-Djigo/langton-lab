@@ -12,7 +12,8 @@
           "y": 100,
           "heading": 0
         }
-      ]
+      ],
+      "watch_highway": true
     },
     {
       "name": "RLR, three colours",
@@ -26,7 +27,8 @@
           "y": 50,
           "heading": 0
         }
-      ]
+      ],
+      "watch_highway": false
     },
     {
       "name": "LLRR with three ants",
@@ -50,7 +52,8 @@
           "y": 20,
           "heading": 2
         }
-      ]
+      ],
+      "watch_highway": true
     },
     {
       "name": "LRRRRRLLR with four ants",
@@ -79,7 +82,8 @@
           "y": 75,
           "heading": 3
         }
-      ]
+      ],
+      "watch_highway": false
     },
     {
       "name": "RRLLLRLLLRRR with two ants",
@@ -98,7 +102,8 @@
           "y": 30,
           "heading": 2
         }
-      ]
+      ],
+      "watch_highway": false
     },
     {
       "name": "straight and U-turn letters",
@@ -117,7 +122,8 @@
           "y": 10,
           "heading": 1
         }
-      ]
+      ],
+      "watch_highway": true
     },
     {
       "name": "grid wider than it is tall",
@@ -131,7 +137,8 @@
           "y": 40,
           "heading": 0
         }
-      ]
+      ],
+      "watch_highway": false
     },
     {
       "name": "a grid of one cell",
@@ -145,7 +152,8 @@
           "y": 0,
           "heading": 0
         }
-      ]
+      ],
+      "watch_highway": false
     },
     {
       "name": "two ants on the same cell",
@@ -164,7 +172,8 @@
           "y": 15,
           "heading": 2
         }
-      ]
+      ],
+      "watch_highway": false
     },
     {
       "name": "sixteen colours",
@@ -178,7 +187,53 @@
           "y": 60,
           "heading": 0
         }
-      ]
+      ],
+      "watch_highway": false
+    },
+    {
+      "name": "a straight walker is a highway of period one",
+      "rule": "NN",
+      "width": 50,
+      "height": 50,
+      "steps": 1000,
+      "ants": [
+        {
+          "x": 25,
+          "y": 25,
+          "heading": 0
+        }
+      ],
+      "watch_highway": true
+    },
+    {
+      "name": "a closed loop is not a highway",
+      "rule": "RR",
+      "width": 50,
+      "height": 50,
+      "steps": 2000,
+      "ants": [
+        {
+          "x": 25,
+          "y": 25,
+          "heading": 0
+        }
+      ],
+      "watch_highway": true
+    },
+    {
+      "name": "the classic highway on a grid of unusual size",
+      "rule": "RL",
+      "width": 173,
+      "height": 131,
+      "steps": 11000,
+      "ants": [
+        {
+          "x": 86,
+          "y": 65,
+          "heading": 1
+        }
+      ],
+      "watch_highway": true
     }
   ],
   "results": {
@@ -200,7 +255,15 @@
         129,
         122
       ],
-      "checksum": 16564762
+      "checksum": 16564762,
+      "highway": {
+        "period": 104,
+        "displacement": [
+          -2,
+          2
+        ],
+        "detected_at": 10288
+      }
     },
     "RLR, three colours": {
       "ants": [
@@ -253,7 +316,8 @@
         78,
         64
       ],
-      "checksum": 3101400
+      "checksum": 3101400,
+      "highway": null
     },
     "LRRRRRLLR with four ants": {
       "ants": [
@@ -357,7 +421,8 @@
         59,
         59
       ],
-      "checksum": 1914016
+      "checksum": 1914016,
+      "highway": null
     },
     "grid wider than it is tall": {
       "ants": [
@@ -458,6 +523,73 @@
         79
       ],
       "checksum": 52579290
+    },
+    "a straight walker is a highway of period one": {
+      "ants": [
+        [
+          25,
+          25,
+          0
+        ]
+      ],
+      "color_counts": [
+        2500,
+        0
+      ],
+      "bounding_box": null,
+      "checksum": 0,
+      "highway": {
+        "period": 1,
+        "displacement": [
+          0,
+          -1
+        ],
+        "detected_at": 300
+      }
+    },
+    "a closed loop is not a highway": {
+      "ants": [
+        [
+          25,
+          25,
+          0
+        ]
+      ],
+      "color_counts": [
+        2500,
+        0
+      ],
+      "bounding_box": null,
+      "checksum": 0,
+      "highway": null
+    },
+    "the classic highway on a grid of unusual size": {
+      "ants": [
+        [
+          72,
+          31,
+          3
+        ]
+      ],
+      "color_counts": [
+        21829,
+        834
+      ],
+      "bounding_box": [
+        64,
+        28,
+        108,
+        94
+      ],
+      "checksum": 9612434,
+      "highway": {
+        "period": 104,
+        "displacement": [
+          -2,
+          -2
+        ],
+        "detected_at": 10288
+      }
     }
   }
 }

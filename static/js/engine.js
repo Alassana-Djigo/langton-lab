@@ -73,11 +73,17 @@ export class Simulation {
   }
 
   /** Advance the simulation by `steps` steps. Each ant, in order: turn, recolour, move. */
-  run(steps) {
+  run(steps, log = null, watchedAnt = 0) {
     if (!Number.isInteger(steps) || steps < 0) {
       throw new RangeError(`Cannot run ${steps} steps.`);
     }
+    if (log !== null && (log.length < steps || watchedAnt >= this.ants.length)) {
+      throw new RangeError("The move log is too short, or the watched ant does not exist.");
+    }
     const { width, height, cells, turns, nColors, ants } = this;
+    // When a log is given, it receives the heading of the watched ant after every step: that is
+    // the direction of the move it just made. The highway detector reads it.
+    const watched = log === null ? null : ants[watchedAnt];
     for (let s = 0; s < steps; s++) {
       for (let a = 0; a < ants.length; a++) {
         const ant = ants[a];
@@ -88,6 +94,7 @@ export class Simulation {
         ant.x = (ant.x + DX[ant.heading] + width) % width;
         ant.y = (ant.y + DY[ant.heading] + height) % height;
       }
+      if (watched !== null) log[s] = watched.heading;
     }
     this.steps += steps;
   }

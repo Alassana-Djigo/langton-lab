@@ -1,6 +1,7 @@
 // The simulator UI: wires the DOM, the engine and the renderer together.
 
 import { MAX_COLORS, Simulation, parseRule } from "./engine.js";
+import { HighwayDetector } from "./highway.js";
 import { DEFAULT_PALETTE, PALETTES } from "./palettes.js";
 import { Renderer } from "./renderer.js";
 
@@ -57,12 +58,17 @@ const els = {
   statSteps: byId("stat-steps"),
   statPainted: byId("stat-painted"),
   statBox: byId("stat-box"),
+  statHighway: byId("stat-highway"),
+  highway: byId("highway"),
+  highwayTitle: byId("highway-title"),
+  highwayDetail: byId("highway-detail"),
   colours: byId("colours"),
 };
 
 const renderer = new Renderer(els.board);
 const state = {
   simulation: null,
+  detector: null,
   config: { ...DEFAULTS },
   running: false,
   follow: false,
@@ -165,6 +171,7 @@ function applyConfig(config) {
     ants: placeAnts(config.ants, size, size),
   });
   state.simulation = simulation;
+  state.detector = new HighwayDetector();
   state.config = config;
   state.budget = 0;
   state.narration = idleNarration(config.ants);
@@ -238,6 +245,22 @@ function idleNarration(ants) {
   return `${who} on an empty grid. Press Play, or press Step to watch one move at a time.`;
 }
 
+const cells = (n) => `${n} ${n === 1 ? "cell" : "cells"}`;
+
+/** The words for the badge: when the highway was found, and what the ant does on it. */
+function describeHighway(highway, ants) {
+  const [dx, dy] = highway.displacement;
+  const way = [];
+  if (dx !== 0) way.push(`${cells(Math.abs(dx))} ${dx < 0 ? "left" : "right"}`);
+  if (dy !== 0) way.push(`${cells(Math.abs(dy))} ${dy < 0 ? "up" : "down"}`);
+  const who = ants > 1 ? "Ant 1" : "The ant";
+  const detail =
+    highway.period === 1
+      ? `${who} moves ${way.join(" and ")} on every step.`
+      : `Every ${highway.period} steps ${who.toLowerCase()} repeats the same moves, shifted ${way.join(" and ")}.`;
+  return { title: `Highway found at step ${format(highway.detectedAt)}`, detail };
+}
+
 /** Redraws the board and updates the numbers and the sentences around it. */
 function updateReadout() {
   redraw();
@@ -245,6 +268,14 @@ function updateReadout() {
   els.narration.textContent = state.narration;
   els.statSteps.textContent = format(stats.steps);
   els.statPainted.textContent = format(stats.painted);
+  const highway = state.detector.highway;
+  els.highway.hidden = highway === null;
+  if (highway !== null) {
+    const words = describeHighway(highway, state.simulation.ants.length);
+    els.highwayTitle.textContent = words.title;
+    els.highwayDetail.textContent = words.detail;
+  }
+  els.statHighway.textContent = highway === null ? "not yet" : `step ${format(highway.detectedAt)}`;
   els.statBox.textContent = stats.boundingBox
     ? `${stats.boundingBox.width} by ${stats.boundingBox.height}`
     : "none yet";
@@ -404,7 +435,7 @@ function narratedStep() {
   const ant = simulation.ants[0];
   const { x, y } = ant;
   const before = simulation.cell(x, y);
-  simulation.run(1);
+  state.detector.advance(simulation, 1);
   const after = simulation.cell(x, y);
 
   const who = simulation.ants.length > 1 ? "Ant 1" : "The ant";
@@ -436,7 +467,7 @@ function frame(now) {
     if (steps === 1) {
       narratedStep();
     } else {
-      state.simulation.run(steps);
+      state.detector.advance(state.simulation, steps);
       state.narration = NARRATION_FAST;
     }
     redraw();
