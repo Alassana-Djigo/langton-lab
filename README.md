@@ -8,7 +8,7 @@ An interactive simulator of **Langton's ant**: a single ant, two rules, and a gr
 thousand steps the result looks like noise. Then the ant starts building a diagonal road and never
 stops.
 
-![The page after about 12,000 steps: a chaotic pattern, and the ant just starting its highway](docs/images/highway.png)
+![The page after about 12,000 steps: a chaotic pattern, the road the ant has started to build, and a badge announcing the highway](docs/images/highway.png)
 
 Change the rule, add more ants, zoom in until every cell is a square you can count, and read a
 sentence about every single move the ant makes.
@@ -21,6 +21,8 @@ sentence about every single move the ant makes.
   page says what the ant stood on, how it turned, and what it left behind.
 - **Zoom, pan and follow.** Scroll to zoom towards the cursor, drag to move, pinch on a phone.
   *Follow ant* keeps the camera on it, and grid lines appear once the cells are big enough.
+- **See the highway appear.** When the ant locks into its road, the page says at which step, and how the
+  road repeats (the same moves every so many steps, shifted by a few cells).
 - **Share a setup.** The rule, grid size, number of ants and palette live in the URL.
 
 | Zoomed in, following the ant | `RRLLLRLLLRRR` after about 30,000 steps |
@@ -63,6 +65,10 @@ flowchart TB
   both honest, `tests/fixtures/engine_parity.json` lists ten simulations and what the Python engine
   produces for each, down to a checksum of every cell. A Python test and a JavaScript test both have
   to reproduce it. I checked that the tests fail when either engine is broken on purpose.
+- **The highway detector exists twice too, and is checked the same way.** The golden file also holds what the
+  Python detector finds. The JavaScript detector looks at the moves in batches (it has to be fast), then works
+  out the exact step at which the per-step Python detector would have fired. A test feeds it the same cases in
+  batches of 1, 7, 513 and all steps at once and demands identical answers.
 - **Experiments store the recipe, not the grid.** The engine is deterministic, so a saved experiment
   is a rule, a grid size, the ants and a step count, plus a small summary of the result.
 - **Limits on everything the server computes.** Grid size, steps and ants are capped, and the login
@@ -138,7 +144,6 @@ What exists today, and what does not yet:
 
 - The simulator page is complete and works on its own, on desktop and on a phone.
 - The API for accounts and saved experiments is complete and tested, but the page does not use it yet.
-- Highway detection runs in the Python engine, through the `run` endpoint. The page does not show it yet.
 - The tests run on SQLite. The settings support PostgreSQL through `DATABASE_URL`, but CI does not
   exercise it yet. The free PythonAnywhere plan has no PostgreSQL, so SQLite is the production
   database there.
