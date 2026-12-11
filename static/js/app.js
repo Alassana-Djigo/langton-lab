@@ -2,6 +2,7 @@
 
 import { MAX_COLORS, Simulation, parseRule } from "./engine.js";
 import { HighwayDetector } from "./highway.js";
+import { LIFE_MAX_STEPS_PER_SECOND, WALK_MS, pose } from "./life.js";
 import { DEFAULT_PALETTE, PALETTES } from "./palettes.js";
 import { Renderer } from "./renderer.js";
 
@@ -21,6 +22,8 @@ const READOUT_INTERVAL_MS = 100;
 const DEFAULT_SPEED = 55; // slider position (0-100)
 const ZOOM_STEP = 1.5;
 const FOLLOW_CELL_PX = 16; // how big the cells get when you start following the ant
+const LIFE_CELL_PX = 28; // and when you bring the ant to life: close enough to see its legs
+const LIFE_STARTING_SPEED = 3; // steps per second
 const DEFAULTS = { rule: "RL", size: 200, ants: 1, palette: DEFAULT_PALETTE };
 
 const TURN_TEXT = { L: "turns left", R: "turns right", N: "goes straight", U: "turns around" };
@@ -30,6 +33,8 @@ const COMPASS = ["north", "east", "south", "west"];
 const NARRATION_FAST =
   "Running fast. Slow the speed down, or pause and press Step, to see single moves.";
 const NARRATION_PAUSED = "Paused. Press Step to watch one move at a time.";
+const NARRATION_LIFE_ON = "The ant is alive. Press Play to watch it walk, or Step for one move at a time.";
+const NARRATION_LIFE_FAST = `Life shows the ant walking up to ${LIFE_MAX_STEPS_PER_SECOND} steps per second. Slow the speed down to see it.`;
 
 const byId = (id) => document.getElementById(id);
 const els = {
@@ -46,6 +51,7 @@ const els = {
   zoomWhole: byId("zoom-whole"),
   zoomPattern: byId("zoom-pattern"),
   follow: byId("follow"),
+  life: byId("life"),
   grid: byId("grid"),
   rule: byId("rule"),
   presets: byId("presets"),
@@ -72,6 +78,8 @@ const state = {
   config: { ...DEFAULTS },
   running: false,
   follow: false,
+  lifeOn: false,
+  life: { motions: null, progress: 1, stepStart: 0 },
   narration: "",
   stepsPerSecond: 1,
   budget: 0,
@@ -181,7 +189,12 @@ function applyConfig(config) {
   buildColourTable(config.rule);
   updatePresetButtons(config.rule);
   pause();
+  state.life.motions = null;
   setFollowFlag(false);
+  if (state.lifeOn) {
+    setFollowFlag(true);
+    renderer.zoomTo(LIFE_CELL_PX);
+  }
   updateReadout();
   writeConfigToHash(config);
 }
@@ -286,13 +299,25 @@ function updateReadout() {
 
 // ------------------------------------------------------------------ the camera
 
+/** What the renderer needs to draw the ants part of the way through a step, or null. */
+function currentLife() {
+  if (!state.lifeOn || state.life.motions === null) return null;
+  return { motions: state.life.motions, progress: state.life.progress };
+}
+
 /** Draws the board, keeping the camera on the ant when "Follow ant" is on. */
 function redraw() {
+  const life = currentLife();
   if (state.follow) {
-    const ant = state.simulation.ants[0];
-    renderer.centerOn(ant.x + 0.5, ant.y + 0.5);
+    if (life !== null) {
+      const at = pose(life.motions[0], life.progress);
+      renderer.centerOn(at.x, at.y);
+    } else {
+      const ant = state.simulation.ants[0];
+      renderer.centerOn(ant.x + 0.5, ant.y + 0.5);
+    }
   }
-  renderer.draw(state.simulation);
+  renderer.draw(state.simulation, life);
   updateViewControls();
 }
 
@@ -425,8 +450,32 @@ function pause() {
 }
 
 function toggle() {
-  if (state.running) pause();
-  else play();
+  if (state.running) {
+    pause();
+    if (state.lifeOn && state.life.motions !== null) {
+      state.life.progress = 1; // finish the step instead of freezing half way
+      redraw();
+    }
+  } else {
+    play();
+  }
+}
+
+/** Brings the ant to life: it walks from cell to cell, with moving legs, close up and slowly. */
+function setLife(on) {
+  state.lifeOn = on;
+  els.life.setAttribute("aria-pressed", String(on));
+  state.life.motions = null;
+  if (on) {
+    if (state.stepsPerSecond > LIFE_MAX_STEPS_PER_SECOND) {
+      els.speed.value = String((Math.log10(LIFE_STARTING_SPEED) / 6) * 100);
+      onSpeedChange();
+    }
+    setFollowFlag(true);
+    if (renderer.zoom < LIFE_CELL_PX * 0.75) renderer.zoomTo(LIFE_CELL_PX);
+    state.narration = NARRATION_LIFE_ON;
+  }
+  updateReadout();
 }
 
 /** Runs one step and writes a sentence about what the first ant just did. */
@@ -444,10 +493,64 @@ function narratedStep() {
   state.narration = `${who} stood on ${stood}, ${TURN_PAST[state.config.rule[before]]}, ${left} and moved ${COMPASS[ant.heading]}.`;
 }
 
+/**
+ * One step, as `narratedStep` does it, and a note of how each ant moved so that Life mode can show
+ * the walk. The simulation is exactly the same with or without Life.
+ */
+function takeStep(now) {
+  const simulation = state.simulation;
+  const before = simulation.ants.map((ant) => ({
+    x: ant.x,
+    y: ant.y,
+    heading: ant.heading,
+    colour: simulation.cell(ant.x, ant.y),
+  }));
+  narratedStep();
+  state.life.motions = before.map((was, i) => ({
+    fromX: was.x,
+    fromY: was.y,
+    fromHeading: was.heading,
+    toHeading: simulation.ants[i].heading,
+    oldColour: was.colour,
+    newColour: simulation.cell(was.x, was.y),
+  }));
+  state.life.progress = 0;
+  state.life.stepStart = now;
+}
+
 function stepOnce() {
   pause();
+  if (state.lifeOn) {
+    takeStep(performance.now());
+    updateReadout();
+    requestAnimationFrame(walkOneStep);
+    return;
+  }
   narratedStep();
   updateReadout();
+}
+
+/** Plays the walk of a single step that was taken with the Step button. */
+function walkOneStep(now) {
+  if (!state.lifeOn || state.running || state.life.motions === null) return;
+  state.life.progress = Math.min((now - state.life.stepStart) / WALK_MS, 1);
+  redraw();
+  if (state.life.progress < 1) requestAnimationFrame(walkOneStep);
+}
+
+/** One animation frame in Life mode: start the next step when it is time, and walk the current one. */
+function lifeFrame(now) {
+  const stepMs = 1000 / state.stepsPerSecond;
+  if (state.life.motions === null || now - state.life.stepStart >= stepMs) {
+    takeStep(now);
+  }
+  state.life.progress = Math.min((now - state.life.stepStart) / Math.min(WALK_MS, stepMs), 1);
+  redraw();
+  if (now - state.lastReadout >= READOUT_INTERVAL_MS) {
+    updateReadout();
+    state.lastReadout = now;
+  }
+  requestAnimationFrame(frame);
 }
 
 function resetSimulation() {
@@ -457,6 +560,11 @@ function resetSimulation() {
 /** One animation frame: simulate as many steps as the elapsed time and speed allow. */
 function frame(now) {
   if (!state.running) return;
+  if (state.lifeOn && state.stepsPerSecond <= LIFE_MAX_STEPS_PER_SECOND) {
+    lifeFrame(now);
+    return;
+  }
+  state.life.motions = null; // too fast to walk: the ants are drawn the normal way
   const elapsed = Math.min((now - state.lastFrame) / 1000, MAX_FRAME_SECONDS);
   state.lastFrame = now;
   state.budget += state.stepsPerSecond * elapsed;
@@ -468,7 +576,7 @@ function frame(now) {
       narratedStep();
     } else {
       state.detector.advance(state.simulation, steps);
-      state.narration = NARRATION_FAST;
+      state.narration = state.lifeOn ? NARRATION_LIFE_FAST : NARRATION_FAST;
     }
     redraw();
   }
@@ -535,6 +643,7 @@ function bindEvents() {
   els.zoomWhole.addEventListener("click", showWholeGrid);
   els.zoomPattern.addEventListener("click", fitPattern);
   els.follow.addEventListener("click", () => setFollow(!state.follow));
+  els.life.addEventListener("click", () => setLife(!state.lifeOn));
   els.grid.addEventListener("change", () => {
     renderer.showGrid = els.grid.checked;
     redraw();
@@ -589,6 +698,8 @@ function bindEvents() {
       showWholeGrid();
     } else if (event.key === "f" || event.key === "F") {
       setFollow(!state.follow);
+    } else if (event.key === "l" || event.key === "L") {
+      setLife(!state.lifeOn);
     }
   });
 }

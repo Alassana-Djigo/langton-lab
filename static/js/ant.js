@@ -11,6 +11,34 @@ export const ANT = {
 
 const CENTER_Y = 51;
 
+// The same legs as in ANT.femur and ANT.tibia, one by one, so that they can move. `group` says which
+// legs step together: real ants walk on a tripod (front-left, middle-right and hind-left, then the rest).
+const LEFT_LEGS = [
+  { hip: [44.6, 33.2], knee: [33.2, 27.6], foot: [22.2, 15.4], tip: [18.2, 12.4], group: 0 },
+  { hip: [44.8, 43], knee: [28.4, 38.2], foot: [17.4, 49], tip: [14.4, 53.4], group: 1 },
+  { hip: [45.2, 50.6], knee: [31.2, 57], foot: [25.2, 74], tip: [24, 79.4], group: 0 },
+];
+const mirror = ([x, y]) => [100 - x, y];
+
+export const LEGS = [
+  ...LEFT_LEGS.map((leg) => ({ ...leg, side: -1 })),
+  ...LEFT_LEGS.map((leg) => ({
+    hip: mirror(leg.hip),
+    knee: mirror(leg.knee),
+    foot: mirror(leg.foot),
+    tip: mirror(leg.tip),
+    group: 1 - leg.group,
+    side: 1,
+  })),
+];
+
+// The antennae, from base to tip. The two small hooks at the mouth stay still.
+export const ANTENNAE = [
+  { side: -1, points: [[47, 13.4], [41.6, 5.2], [34.4, 2.6], [29.4, 5.6]] },
+  { side: 1, points: [[53, 13.4], [58.4, 5.2], [65.6, 2.6], [70.6, 5.6]] },
+];
+const MOUTH = "M46.4 12.4C45 9.6 46 8 48.6 7.9M53.6 12.4C55 9.6 54 8 51.4 7.9";
+
 let shapes = null;
 
 function getShapes() {
@@ -19,8 +47,47 @@ function getShapes() {
     femur: new Path2D(ANT.femur),
     tibia: new Path2D(ANT.tibia),
     feelers: new Path2D(ANT.feelers),
+    mouth: new Path2D(MOUTH),
   };
   return shapes;
+}
+
+/** Draws the legs and antennae in the pose `limbs` (see gait() in life.js), with the current stroke colour. */
+function strokeLimbs(ctx, shape, limbs, widths) {
+  for (const leg of LEGS) {
+    // Legs on the left swing forward with a clockwise turn, legs on the right with a counter-clockwise one.
+    const swing = (leg.group === 0 ? limbs.groupA : limbs.groupB) * (leg.side === -1 ? 1 : -1);
+    ctx.save();
+    ctx.translate(leg.hip[0], leg.hip[1]);
+    ctx.rotate(swing);
+    ctx.translate(-leg.hip[0], -leg.hip[1]);
+    ctx.lineWidth = widths.femur;
+    ctx.beginPath();
+    ctx.moveTo(leg.hip[0], leg.hip[1]);
+    ctx.lineTo(leg.knee[0], leg.knee[1]);
+    ctx.stroke();
+    ctx.lineWidth = widths.tibia;
+    ctx.beginPath();
+    ctx.moveTo(leg.knee[0], leg.knee[1]);
+    ctx.lineTo(leg.foot[0], leg.foot[1]);
+    ctx.lineTo(leg.tip[0], leg.tip[1]);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.lineWidth = widths.feelers;
+  for (const antenna of ANTENNAE) {
+    const [baseX, baseY] = antenna.points[0];
+    ctx.save();
+    ctx.translate(baseX, baseY);
+    ctx.rotate(limbs.antennae * antenna.side);
+    ctx.translate(-baseX, -baseY);
+    ctx.beginPath();
+    ctx.moveTo(antenna.points[0][0], antenna.points[0][1]);
+    for (const [px, py] of antenna.points.slice(1)) ctx.lineTo(px, py);
+    ctx.stroke();
+    ctx.restore();
+  }
+  ctx.stroke(shape.mouth);
 }
 
 /**
@@ -32,8 +99,10 @@ function getShapes() {
  * @param {number} size Height of the 100-unit box, in canvas pixels.
  * @param {{fill: string, halo: string}} colors The ant colour and the outline that keeps it
  *   visible on cells of the same colour.
+ * @param {{groupA: number, groupB: number, antennae: number} | null} limbs Where the legs and
+ *   antennae are while the ant walks. Without it the ant is drawn standing still.
  */
-export function drawAnt(ctx, x, y, angle, size, colors) {
+export function drawAnt(ctx, x, y, angle, size, colors, limbs = null) {
   const shape = getShapes();
   const k = size / 100;
 
@@ -52,20 +121,33 @@ export function drawAnt(ctx, x, y, angle, size, colors) {
   ctx.lineWidth = outline;
   ctx.fill(shape.body);
   ctx.stroke(shape.body);
-  for (const part of [shape.femur, shape.tibia, shape.feelers]) {
-    ctx.stroke(part);
+  if (limbs === null) {
+    for (const part of [shape.femur, shape.tibia, shape.feelers]) {
+      ctx.stroke(part);
+    }
+  } else {
+    strokeLimbs(ctx, shape, limbs, { femur: outline, tibia: outline, feelers: outline });
   }
 
   // The ant itself. Lines never get thinner than about one pixel.
   ctx.fillStyle = colors.fill;
   ctx.strokeStyle = colors.fill;
   ctx.fill(shape.body);
-  ctx.lineWidth = Math.max(2.2, 1.1 / k);
-  ctx.stroke(shape.femur);
-  ctx.lineWidth = Math.max(1.6, 0.9 / k);
-  ctx.stroke(shape.tibia);
-  ctx.lineWidth = Math.max(1.3, 0.8 / k);
-  ctx.stroke(shape.feelers);
+  const widths = {
+    femur: Math.max(2.2, 1.1 / k),
+    tibia: Math.max(1.6, 0.9 / k),
+    feelers: Math.max(1.3, 0.8 / k),
+  };
+  if (limbs === null) {
+    ctx.lineWidth = widths.femur;
+    ctx.stroke(shape.femur);
+    ctx.lineWidth = widths.tibia;
+    ctx.stroke(shape.tibia);
+    ctx.lineWidth = widths.feelers;
+    ctx.stroke(shape.feelers);
+  } else {
+    strokeLimbs(ctx, shape, limbs, widths);
+  }
 
   ctx.restore();
 }

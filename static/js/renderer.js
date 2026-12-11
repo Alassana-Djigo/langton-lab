@@ -7,6 +7,7 @@
 // resolution, so they stay sharp.
 
 import { drawAnt } from "./ant.js";
+import { gait, mixColours, pose } from "./life.js";
 import { buildPalette, hexToRgb } from "./palettes.js";
 
 const LITTLE_ENDIAN = new Uint8Array(new Uint32Array([0x0a0b0c0d]).buffer)[0] === 0x0d;
@@ -189,7 +190,12 @@ export class Renderer {
 
   // ---------------------------------------------------------------------- drawing
 
-  draw(simulation) {
+  /**
+   * Draws the grid and the ants. In Life mode `life` is `{ motions, progress }`: every ant is shown
+   * part of the way through its latest step, with its legs moving, and the cell it is leaving fades
+   * from its old colour to its new one.
+   */
+  draw(simulation, life = null) {
     const { cells, ants } = simulation;
     const { pixels, palette32 } = this;
     for (let i = 0; i < cells.length; i++) {
@@ -228,13 +234,76 @@ export class Renderer {
       );
     }
 
+    if (life !== null) {
+      this.drawLeaving(life, left, top, cell);
+    }
     if (this.showGrid && this.zoom >= GRID_MIN_CELL_PX) {
       this.drawGrid(firstColumn, lastColumn, firstRow, lastRow, left, top, cell);
     }
-    if (this.zoom >= HIGHLIGHT_MIN_CELL_PX) {
-      this.drawHighlights(ants, left, top, cell);
+    if (life === null) {
+      if (this.zoom >= HIGHLIGHT_MIN_CELL_PX) {
+        this.drawHighlights(ants, left, top, cell);
+      }
+      this.drawAnts(ants, left, top, cell);
+    } else {
+      if (this.zoom >= HIGHLIGHT_MIN_CELL_PX) {
+        this.drawHighlights(this.cellsUnder(life), left, top, cell);
+      }
+      this.drawWalkingAnts(life, left, top, cell);
     }
-    this.drawAnts(ants, left, top, cell);
+  }
+
+  /** The cell each walking ant is over right now, wrapping around the edges of the grid. */
+  cellsUnder(life) {
+    const wrap = (value, size) => ((Math.floor(value) % size) + size) % size;
+    return life.motions.map((motion) => {
+      const at = pose(motion, life.progress);
+      return { x: wrap(at.x, this.columns), y: wrap(at.y, this.rows) };
+    });
+  }
+
+  /** While an ant walks away from a cell, that cell fades from its old colour to its new one. */
+  drawLeaving(life, left, top, cell) {
+    const context = this.context;
+    for (const motion of life.motions) {
+      const { walk } = pose(motion, life.progress);
+      if (walk >= 1) continue;
+      const x0 = Math.round((motion.fromX - left) * cell);
+      const y0 = Math.round((motion.fromY - top) * cell);
+      const x1 = Math.round((motion.fromX + 1 - left) * cell);
+      const y1 = Math.round((motion.fromY + 1 - top) * cell);
+      context.fillStyle = mixColours(
+        this.colours[motion.oldColour],
+        this.colours[motion.newColour],
+        walk,
+      );
+      context.fillRect(x0, y0, x1 - x0, y1 - y0);
+    }
+  }
+
+  drawWalkingAnts(life, left, top, cell) {
+    const size = antSize(this.zoom) * this.devicePixelRatio;
+    const width = this.canvas.width;
+    const height = this.canvas.height;
+    for (const motion of life.motions) {
+      const at = pose(motion, life.progress);
+      const limbs = gait(at.walk);
+      // An ant crossing an edge is drawn on both sides of it, as on a torus.
+      const xs = [at.x];
+      if (at.x < 1) xs.push(at.x + this.columns);
+      if (at.x > this.columns - 1) xs.push(at.x - this.columns);
+      const ys = [at.y];
+      if (at.y < 1) ys.push(at.y + this.rows);
+      if (at.y > this.rows - 1) ys.push(at.y - this.rows);
+      for (const cx of xs) {
+        for (const cy of ys) {
+          const x = (cx - left) * cell;
+          const y = (cy - top) * cell;
+          if (x < -size || y < -size || x > width + size || y > height + size) continue;
+          drawAnt(this.context, x, y, at.angle + limbs.wiggle, size, this.antColours, limbs);
+        }
+      }
+    }
   }
 
   drawGrid(firstColumn, lastColumn, firstRow, lastRow, left, top, cell) {
