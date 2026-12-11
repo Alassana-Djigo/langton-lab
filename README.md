@@ -23,11 +23,19 @@ sentence about every single move the ant makes.
   *Follow ant* keeps the camera on it, and grid lines appear once the cells are big enough.
 - **See the highway appear.** When the ant locks into its road, the page says at which step, and how the
   road repeats (the same moves every so many steps, shifted by a few cells).
+- **Bring the ant to life.** The *Life* button (or the `L` key) zooms in and makes the ant walk from cell to
+  cell, up to six steps per second: it turns first, then walks on a tripod gait (front-left, middle-right and
+  hind-left legs together, then the other three), its antennae sway, and the cell it leaves fades from its old
+  colour to its new one. The animation only decides how a step *looks*: the engine has already taken it.
 - **Share a setup.** The rule, grid size, number of ants and palette live in the URL.
 
 | Zoomed in, following the ant | `RRLLLRLLLRRR` after about 30,000 steps |
 | --- | --- |
 | ![Zoomed view with grid lines, the ant, and the sentence describing its last move](docs/images/zoom.png) | ![A coloured triangle growing out of a small chaotic pattern](docs/images/triangle.png) |
+
+The *Life* button makes the ant walk from cell to cell, on a tripod gait, with its antennae swaying:
+
+<img src="docs/images/life.png" alt="Life mode: the ant half way through a step, zoomed in, with the cell it is leaving fading to its new colour" width="320">
 
 The page works on a phone too: the layout stacks, the board uses the full width, and two fingers pinch to zoom.
 
@@ -69,6 +77,9 @@ flowchart TB
   Python detector finds. The JavaScript detector looks at the moves in batches (it has to be fast), then works
   out the exact step at which the per-step Python detector would have fired. A test feeds it the same cases in
   batches of 1, 7, 513 and all steps at once and demands identical answers.
+- **Animation never touches the simulation.** In Life mode the engine takes each step first, exactly as without
+  it, and `static/js/life.js` only works out where the ant is part of the way through. That file is pure maths,
+  so it is tested without a browser (including that the moving legs are the legs of the static drawing).
 - **Experiments store the recipe, not the grid.** The engine is deterministic, so a saved experiment
   is a rule, a grid size, the ants and a step count, plus a small summary of the result.
 - **Limits on everything the server computes.** Grid size, steps and ants are capped, and the login
