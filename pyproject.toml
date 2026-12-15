@@ -16,6 +16,7 @@ dependencies = [
 dev = [
     "commitizen>=4.19.3",
     "pre-commit>=4.7.0",
+    "psycopg[binary]>=3.3.10",
     "pytest>=9.2.0",
     "pytest-cov>=7.1.0",
     "pytest-django>=4.14.0",

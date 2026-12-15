@@ -1,0 +1,26 @@
+# A PostgreSQL for development and for trying the tests against it:
+#
+#   docker compose up -d db
+#   export DATABASE_URL=postgres://langton:langton@localhost:5432/langton
+#   uv run pytest
+#
+# The credentials are for local use only. Without DATABASE_URL the project uses SQLite.
+services:
+  db:
+    image: postgres:17
+    environment:
+      POSTGRES_USER: langton
+      POSTGRES_PASSWORD: langton
+      POSTGRES_DB: langton
+    ports:
+      - "127.0.0.1:5432:5432"
+    volumes:
+      - langton-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U langton -d langton"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  langton-db:
