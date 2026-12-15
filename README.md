@@ -108,6 +108,14 @@ uv run ruff check . && uv run ruff format --check .
 uv run pre-commit install --hook-type pre-commit --hook-type commit-msg --hook-type pre-push
 ```
 
+The Python tests use SQLite unless `DATABASE_URL` says otherwise. To run them on PostgreSQL, as CI does too
+(there is a `docker-compose.yml` with a PostgreSQL 17 for it):
+
+```bash
+docker compose up -d db
+DATABASE_URL=postgres://langton:langton@localhost:5432/langton uv run pytest
+```
+
 Every commit is checked by [pre-commit](https://pre-commit.com/) (ruff, whitespace, and
 [Conventional Commits](https://www.conventionalcommits.org/) through commitizen), and the test suite
 runs before every push. GitHub Actions repeats it all on a clean machine, and Dependabot keeps the
@@ -155,13 +163,13 @@ What exists today, and what does not yet:
 
 - The simulator page is complete and works on its own, on desktop and on a phone.
 - The API for accounts and saved experiments is complete and tested, but the page does not use it yet.
-- The tests run on SQLite. The settings support PostgreSQL through `DATABASE_URL`, but CI does not
-  exercise it yet. The free PythonAnywhere plan has no PostgreSQL, so SQLite is the production
-  database there.
+- CI runs the Python tests twice, on SQLite and on PostgreSQL 17, and a small test checks that the
+  PostgreSQL job really is on PostgreSQL. The free PythonAnywhere plan has no PostgreSQL, so SQLite is
+  the production database there.
 - The server-side limits (500 by 500 cells, 50,000 steps, 32 ants) are provisional until I have
   benchmarks.
 
-Next: deploy to PythonAnywhere, add login and saved experiments to the page, and test against PostgreSQL.
+Next: deploy to PythonAnywhere, and add login and saved experiments to the page.
 
 ## About Langton's ant
 
