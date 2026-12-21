@@ -55,3 +55,15 @@ def logout_view(request: Request) -> Response:
 def me(request: Request) -> Response:
     """Return the logged-in user."""
     return Response(UserSerializer(request.user).data)
+
+
+@api_view(["GET"])
+@permission_classes([AllowAny])
+def session(request: Request) -> Response:
+    """Say who is logged in, or null.
+
+    Unlike ``me`` this answers 200 to visitors who are not logged in, so the page can ask on
+    every load without a failed request showing up as an error in the browser's console.
+    """
+    user = request.user if request.user.is_authenticated else None
+    return Response({"user": None if user is None else UserSerializer(user).data})

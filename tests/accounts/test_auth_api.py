@@ -70,3 +70,17 @@ def test_login_attempts_are_rate_limited(api_client, monkeypatch):
     codes = [post_json(api_client, url, attempt).status_code for _ in range(3)]
 
     assert codes == [400, 400, 429]
+
+
+def test_session_says_nobody_is_logged_in_without_failing(api_client):
+    response = api_client.get(reverse("accounts:session"))
+
+    assert response.status_code == 200
+    assert response.json() == {"user": None}
+
+
+def test_session_says_who_is_logged_in(auth_client, user):
+    response = auth_client.get(reverse("accounts:session"))
+
+    assert response.status_code == 200
+    assert response.json() == {"user": {"id": user.pk, "username": user.username}}

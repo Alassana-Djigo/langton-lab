@@ -122,6 +122,32 @@ p {
   text-underline-offset: 3px;
 }
 
+.bar-links {
+  display: flex;
+  align-items: center;
+  gap: 28px;
+}
+
+.as-button {
+  padding: 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  cursor: pointer;
+}
+
+.modes {
+  margin: 0 0 16px;
+}
+
+.account-who {
+  margin: 0 0 16px;
+}
+
+#account-in:focus {
+  outline: none;
+}
+
 .text-link:hover {
   background: var(--highlight);
 }
