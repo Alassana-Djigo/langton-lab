@@ -27,6 +27,8 @@ sentence about every single move the ant makes.
   cell, up to six steps per second: it turns first, then walks on a tripod gait (front-left, middle-right and
   hind-left legs together, then the other three), its antennae sway, and the cell it leaves fades from its old
   colour to its new one. The animation only decides how a step *looks*: the engine has already taken it.
+- **Create an account and sign in** from the Account panel (or the link in the header). It uses the same REST API
+  as any other client, with the session cookie and the CSRF token that Django asks for.
 - **Share a setup.** The rule, grid size, number of ants and palette live in the URL.
 
 | Zoomed in, following the ant | `RRLLLRLLLRRR` after about 30,000 steps |
@@ -138,6 +140,7 @@ logging in.
 | `POST` | `/api/auth/register/` | Create an account and log in |
 | `POST` | `/api/auth/login/`, `/api/auth/logout/` | Start or end a session |
 | `GET` | `/api/auth/me/` | The logged-in user |
+| `GET` | `/api/auth/session/` | Who is logged in, or `{"user": null}` (answers 200 either way, so the page can ask on every load) |
 | `GET`, `POST` | `/api/experiments/` | List or create your experiments |
 | `GET`, `PUT`, `PATCH`, `DELETE` | `/api/experiments/{id}/` | One experiment (other people's are a 404) |
 | `POST` | `/api/experiments/{id}/run/` | Run it on the server and store the summary, including the highway if one is found |
@@ -162,14 +165,15 @@ tests/          engine/, experiments/, accounts/, core/, js/, fixtures/
 What exists today, and what does not yet:
 
 - The simulator page is complete and works on its own, on desktop and on a phone.
-- The API for accounts and saved experiments is complete and tested, but the page does not use it yet.
+- The API for accounts and saved experiments is complete and tested. The page uses the accounts part (create an
+  account, sign in, sign out). Saving, opening and comparing experiments from the page is next.
 - CI runs the Python tests twice, on SQLite and on PostgreSQL 17, and a small test checks that the
   PostgreSQL job really is on PostgreSQL. The free PythonAnywhere plan has no PostgreSQL, so SQLite is
   the production database there.
 - The server-side limits (500 by 500 cells, 50,000 steps, 32 ants) are provisional until I have
   benchmarks.
 
-Next: deploy to PythonAnywhere, and add login and saved experiments to the page.
+Next: deploy to PythonAnywhere, and add saved experiments to the page.
 
 ## About Langton's ant
 
